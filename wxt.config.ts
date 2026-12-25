@@ -16,7 +16,7 @@ export default defineConfig({
     optional_host_permissions: ['*://*/*'],
     // A test cannot press "Allow" in Chrome's own prompt, so the e2e build
     // starts with access to its test sites. Release builds never ship this.
-    ...(mode === 'e2e' ? { host_permissions: ['https://chatgpt.com/*', '*://from.test/*'] } : {}),
+    ...(mode === 'e2e' ? { host_permissions: ['https://chatgpt.com/*', '*://*.from.test/*'] } : {}),
     action: { default_title: 'Redirect Manager' },
     minimum_chrome_version: '120',
   }),

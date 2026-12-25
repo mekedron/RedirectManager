@@ -90,11 +90,17 @@ try {
   await activeRules(3);
   check('http to https on the same site does not loop', await land('http://from.test/up/1'), 'https://from.test/up/1');
 
+  await options.fill('#from', 'https://*.from.test/docs/*');
+  await options.fill('#to', 'https://to.test/$1/$2');
+  await options.click('#save');
+  await activeRules(4);
+  check('a wildcard in the site name', await land('https://fi.from.test/docs/a'), 'https://to.test/fi/a');
+
   await options.fill('#from', 'claude.ai');
   await options.fill('#to', 'https://chatgpt.com/');
   await options.click('#save');
   await options.locator('#form-error:visible').waitFor();
-  check('a circular redirect is refused', await options.locator('#rules li').count(), 3);
+  check('a circular redirect is refused', await options.locator('#rules li').count(), 4);
 
   await options.fill('#from', '^http://from\\.test/(\\w+)/re');
   await options.fill('#to', 'https://to.test/$1');
@@ -106,7 +112,7 @@ try {
     const rule = { id: 'regex', enabled: true, kind: 'regex', from: '^http://from\\.test/(\\w+)/re', to: 'https://to.test/$1' };
     await chrome.storage.local.set({ state: { ...state, rules: [...state.rules, rule] } });
   });
-  await activeRules(4);
+  await activeRules(5);
   check('a regular expression replaces the part it matches', await land('http://from.test/abc/rest'), 'https://to.test/abcst');
 
   await options.uncheck('#active');

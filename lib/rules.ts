@@ -24,6 +24,7 @@ export class RuleError extends Error {}
 
 export const ALL_SITES = '*://*/*';
 const MAX_HOPS = 20;
+const STAND_IN = 'wildcardstandin';
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const encodeNonAscii = (text: string) => text.replace(/[^\x21-\x7e]+/gu, encodeURIComponent);
@@ -36,7 +37,9 @@ function compileWildcard(input: string): { regex: string; groups: number; origin
   const scheme = (match[1] ?? '*').toLowerCase();
   let host: string;
   try {
-    host = new URL(`${scheme === '*' ? 'http' : scheme}://${match[2]}`).host;
+    // Chrome's URL parser escapes or rejects `*` in a host, so a plain word stands in for it.
+    host = new URL(`${scheme === '*' ? 'http' : scheme}://${match[2].replaceAll('*', STAND_IN)}`).host.replaceAll(STAND_IN, '*');
+    if (host.split('*').length !== match[2].split('*').length) throw new Error('Wildcard lost');
   } catch {
     throw new RuleError(`"${match[2]}" is not a valid site name.`);
   }
