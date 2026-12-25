@@ -47,6 +47,7 @@ const context = await chromium.launchPersistentContext(join(temp, 'profile'), {
     '--ignore-certificate-errors',
   ],
 });
+context.setDefaultTimeout(10_000);
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;
@@ -57,8 +58,20 @@ try {
     await page.goto(url);
     return page.url();
   };
-  const activeRules = (count) =>
-    options.waitForFunction(async (n) => (await chrome.declarativeNetRequest.getDynamicRules()).length === n, count);
+  // Waits until Chrome holds exactly this many rules and the form is empty again.
+  const activeRules = async (count) => {
+    let state;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      state = await options.evaluate(async () => ({
+        rules: (await chrome.declarativeNetRequest.getDynamicRules()).length,
+        form: document.getElementById('from').value,
+        error: document.getElementById('form-error').textContent,
+      }));
+      if (state.rules === count && !state.form) return;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error(`Expected ${count} active rules, got ${JSON.stringify(state)}`);
+  };
 
   // Installed before the redirect exists, as on a site visited earlier.
   await page.goto('https://chatgpt.com/');
@@ -102,11 +115,8 @@ try {
   await options.locator('#form-error:visible').waitFor();
   check('a circular redirect is refused', await options.locator('#rules li').count(), 4);
 
-  await options.fill('#from', '^http://from\\.test/(\\w+)/re');
-  await options.fill('#to', 'https://to.test/$1');
-  await options.check('#regex');
-  await options.click('#save');
-  // Chrome's own permission prompt stays open here, so the rule is written straight to storage.
+  await options.fill('#from', '');
+  // Saving this rule in the form would open Chrome's own permission prompt, so it goes straight to storage.
   await options.evaluate(async () => {
     const { state } = await chrome.storage.local.get('state');
     const rule = { id: 'regex', enabled: true, kind: 'regex', from: '^http://from\\.test/(\\w+)/re', to: 'https://to.test/$1' };

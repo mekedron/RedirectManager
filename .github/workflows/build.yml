@@ -47,7 +47,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:e2e
-      - run: pnpm exec playwright-core install --with-deps chromium
+      - run: pnpm exec playwright-core install chromium
       - run: pnpm test:e2e
         timeout-minutes: 5
 
