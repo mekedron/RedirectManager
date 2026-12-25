@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>Redirect Manager</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icon/128.png" alt="" width="48" height="48" />
+        <div>
+          <h1>Redirect Manager</h1>
+          <p class="lead">Open one address, land on another.</p>
+        </div>
+        <label class="row"><input id="active" type="checkbox" /> <span>Redirects on</span></label>
+      </header>
+
+      <section id="presets-section">
+        <h2>Ready-made</h2>
+        <div id="presets"></div>
+      </section>
+
+      <section>
+        <h2>Your redirects</h2>
+        <p id="empty" class="muted">No redirects yet.</p>
+        <ul id="rules"></ul>
+        <p id="order-hint" class="muted small">When several redirects match an address, the highest one in the list wins.</p>
+      </section>
+
+      <section>
+        <h2 id="form-title">Add a redirect</h2>
+        <form id="form">
+          <label for="from">From</label>
+          <input id="from" type="text" autocomplete="off" spellcheck="false" placeholder="https://example.com/*" />
+          <label for="to">To</label>
+          <input id="to" type="text" autocomplete="off" spellcheck="false" placeholder="https://example.org/" />
+          <label class="row"><input id="regex" type="checkbox" /> <span>"From" is a regular expression</span></label>
+          <p id="form-error" class="status error" role="alert" hidden></p>
+          <div class="buttons">
+            <button id="save" type="submit">Add redirect</button>
+            <button id="cancel" type="button" class="secondary" hidden>Cancel</button>
+          </div>
+        </form>
+        <details>
+          <summary>How to write an address</summary>
+          <ul class="help">
+            <li><code>*</code> stands for any text. <code>https://example.com/*</code> is every page of the site.</li>
+            <li><code>$1</code> in "To" inserts what the first <code>*</code> matched, <code>$2</code> the second, up to <code>$9</code>.<br />
+              From <code>https://old.com/*</code> to <code>https://new.com/$1</code> keeps the rest of the address.</li>
+            <li>Without <code>https://</code> the redirect covers both http and https.</li>
+            <li>With a regular expression, <code>$1</code> is the first group in brackets. Chrome then asks for access to all sites, because the sites cannot be read from the expression.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section>
+        <h2><label for="test">Check an address</label></h2>
+        <input id="test" type="text" autocomplete="off" spellcheck="false" placeholder="Paste an address to see where it leads" />
+        <p id="test-result" class="status" role="status" hidden></p>
+      </section>
+
+      <section>
+        <h2>Move to another computer</h2>
+        <div class="buttons">
+          <button id="export" type="button" class="secondary">Export to a file</button>
+          <button id="import" type="button" class="secondary">Import from a file</button>
+          <input id="file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <p id="import-status" class="status" role="status" hidden></p>
+      </section>
+
+      <footer class="muted">Your rules stay in this browser. Nothing is sent anywhere.</footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

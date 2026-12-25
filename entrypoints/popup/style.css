@@ -1,0 +1,9 @@
+@import '../../lib/theme.css';
+
+body { width: 340px; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+main { padding: 14px; display: grid; gap: 12px; }
+#rules { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+#rules li { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+#rules label { padding: 9px 12px; cursor: pointer; }
+#rules.paused { opacity: 0.55; }
+#add { overflow-wrap: anywhere; }
