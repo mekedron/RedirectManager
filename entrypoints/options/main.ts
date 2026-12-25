@@ -1,4 +1,4 @@
-import { compileRule, makesLoop, parseImport, resolve, RuleError, toDnrRules, type Rule, type RuleInput } from '@/lib/rules';
+import { compileRule, makesLoop, originsOf, parseImport, resolve, RuleError, toDnrRules, type Rule, type RuleInput } from '@/lib/rules';
 import { getState, STATE_KEY, updateState, type State } from '@/lib/store';
 
 const PRESETS: Array<RuleInput & { title: string }> = [
@@ -36,18 +36,6 @@ function show(node: HTMLElement, text: string, isError = false) {
 
 const same = (a: RuleInput, b: RuleInput) => a.from === b.from && a.to === b.to && a.kind === b.kind;
 
-function originsOf(rules: RuleInput[]): string[] {
-  const origins = new Set<string>();
-  for (const rule of rules) {
-    try {
-      compileRule(rule).origins.forEach((origin) => origins.add(origin));
-    } catch (error) {
-      if (!(error instanceof RuleError)) throw error;
-    }
-  }
-  return [...origins];
-}
-
 /** Chrome shows its prompt only when this runs directly from a click, before any await. */
 const requestAccess = (rules: RuleInput[]) => {
   const origins = originsOf(rules);
@@ -80,13 +68,15 @@ function assertNoLoop(rule: Rule, rules: Rule[]) {
 }
 
 async function saveRule(input: RuleInput, id?: string) {
-  const access = requestAccess([input]);
   const rule: Rule = { ...input, id: id ?? crypto.randomUUID(), enabled: true };
+  const withRule = (rules: Rule[]) =>
+    rules.some((item) => item.id === rule.id) ? rules.map((item) => (item.id === rule.id ? rule : item)) : [...rules, rule];
+  assertNoLoop(rule, withRule(state.rules));
+  const access = requestAccess([input]);
   await assertSupported(rule);
   await access;
   state = await updateState((current) => {
-    const exists = current.rules.some((item) => item.id === rule.id);
-    const rules = exists ? current.rules.map((item) => (item.id === rule.id ? rule : item)) : [...current.rules, rule];
+    const rules = withRule(current.rules);
     assertNoLoop(rule, rules);
     return { ...current, rules };
   });

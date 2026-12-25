@@ -95,6 +95,19 @@ export function compileRule({ kind, from, to }: RuleInput): CompiledRule {
   return { regex, target, hasPlaceholders: used.length > 0, origins };
 }
 
+/** Every site these rules need access to. */
+export function originsOf(rules: RuleInput[]): string[] {
+  const origins = new Set<string>();
+  for (const rule of rules) {
+    try {
+      compileRule(rule).origins.forEach((origin) => origins.add(origin));
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error;
+    }
+  }
+  return [...origins];
+}
+
 const sample = (target: string) => target.replace(/\$[1-9]/g, 'x');
 
 function applyRule(rule: CompiledRule, url: string): string | undefined {

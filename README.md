@@ -43,7 +43,8 @@ The toolbar window switches single rules or all redirects off, and offers a rule
 
 | Permission | Why |
 | --- | --- |
-| `declarativeNetRequestWithHostAccess` | Hands the rules to Chrome, which does the redirecting itself. The extension does not see the pages you visit. |
+| `declarativeNetRequestWithHostAccess` | Hands the rules to Chrome, which does the redirecting itself. |
+| `scripting` | Runs a small script on the sites named in your rules, and nowhere else. It redirects the pages that Chrome's own rules miss, which happens when a site has a service worker. It reads the address, not the page. |
 | `storage` | Keeps the rules in this browser. |
 | `activeTab` | Reads the address of the current tab when you open the toolbar window. |
 | Access to a site | Asked for when you add a rule for that site, and given back when no rule needs it. A regular expression needs access to all sites. |

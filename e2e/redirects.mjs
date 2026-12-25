@@ -54,8 +54,10 @@ try {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${id}/options.html`);
   const page = await context.newPage();
-  const land = async (url) => {
-    await page.goto(url);
+  // A page answered by a service worker starts to load before it is redirected.
+  const land = async (url, expected = url) => {
+    await page.goto(url).catch(() => {});
+    await page.waitForURL(expected, { timeout: 5000 }).catch(() => {});
     return page.url();
   };
   // Waits until Chrome holds exactly this many rules and the form is empty again.
@@ -84,7 +86,7 @@ try {
 
   await options.getByRole('button', { name: 'Add ChatGPT → Claude' }).click();
   await activeRules(1);
-  check('ready-made redirect, despite a service worker', await land('https://chatgpt.com/c/1?x=y'), 'https://claude.ai/');
+  check('ready-made redirect, despite a service worker', await land('https://chatgpt.com/c/1?x=y', 'https://claude.ai/'), 'https://claude.ai/');
   await page.goto('https://other.test/');
   await page.click('#link');
   await page.waitForURL('https://claude.ai/', { timeout: 5000 }).catch(() => {});
@@ -94,20 +96,20 @@ try {
   await options.fill('#to', 'https://to.test/$1');
   await options.click('#save');
   await activeRules(2);
-  check('the rest of the address is kept', await land('http://from.test/keep/a/b?c=d'), 'https://to.test/a/b?c=d');
+  check('the rest of the address is kept', await land('http://from.test/keep/a/b?c=d', 'https://to.test/a/b?c=d'), 'https://to.test/a/b?c=d');
   check('other pages open as usual', await land('http://from.test/else'), 'http://from.test/else');
 
   await options.fill('#from', '*://from.test/up/*');
   await options.fill('#to', 'https://from.test/up/$1');
   await options.click('#save');
   await activeRules(3);
-  check('http to https on the same site does not loop', await land('http://from.test/up/1'), 'https://from.test/up/1');
+  check('http to https on the same site does not loop', await land('http://from.test/up/1', 'https://from.test/up/1'), 'https://from.test/up/1');
 
   await options.fill('#from', 'https://*.from.test/docs/*');
   await options.fill('#to', 'https://to.test/$1/$2');
   await options.click('#save');
   await activeRules(4);
-  check('a wildcard in the site name', await land('https://fi.from.test/docs/a'), 'https://to.test/fi/a');
+  check('a wildcard in the site name', await land('https://fi.from.test/docs/a', 'https://to.test/fi/a'), 'https://to.test/fi/a');
 
   await options.fill('#from', 'claude.ai');
   await options.fill('#to', 'https://chatgpt.com/');
@@ -123,7 +125,7 @@ try {
     await chrome.storage.local.set({ state: { ...state, rules: [...state.rules, rule] } });
   });
   await activeRules(5);
-  check('a regular expression replaces the part it matches', await land('http://from.test/abc/rest'), 'https://to.test/abcst');
+  check('a regular expression replaces the part it matches', await land('http://from.test/abc/rest', 'https://to.test/abcst'), 'https://to.test/abcst');
 
   await options.uncheck('#active');
   await activeRules(0);

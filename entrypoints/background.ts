@@ -1,4 +1,4 @@
-import { toDnrRules } from '@/lib/rules';
+import { originsOf, toDnrRules } from '@/lib/rules';
 import { getState, STATE_KEY } from '@/lib/store';
 
 /** Hands the saved rules to Chrome, which does the redirecting by itself. */
@@ -17,6 +17,13 @@ async function sync() {
   const current = await browser.declarativeNetRequest.getDynamicRules();
   await browser.declarativeNetRequest.updateDynamicRules({ removeRuleIds: current.map((rule) => rule.id), addRules });
   await browser.action.setBadgeText({ text: paused ? 'off' : '' });
+
+  // See redirect.ts: it covers pages that a site's service worker answers.
+  const matches = paused ? [] : originsOf(rules.filter((rule) => rule.enabled));
+  await browser.scripting.unregisterContentScripts();
+  if (matches.length) {
+    await browser.scripting.registerContentScripts([{ id: 'redirect', js: ['redirect.js'], matches, runAt: 'document_start' }]);
+  }
 }
 
 export default defineBackground(() => {
